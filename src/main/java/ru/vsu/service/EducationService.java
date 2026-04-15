@@ -1,30 +1,44 @@
 package ru.vsu.service;
 
+import ru.vsu.factory.CourseFactory;
+import ru.vsu.factory.DefaultCourseFactory;
+import ru.vsu.factory.DefaultTeacherFactory;
+import ru.vsu.factory.TeacherFactory;
 import ru.vsu.model.Course;
 import ru.vsu.model.Teacher;
 import ru.vsu.repository.CourseRepository;
 import ru.vsu.repository.TeacherRepository;
 
 import java.util.List;
-import java.util.UUID;
 
 public class EducationService {
     private final TeacherRepository teacherRepo;
     private final CourseRepository courseRepo;
+    private final TeacherFactory teacherFactory;
+    private final CourseFactory courseFactory;
 
     public EducationService(TeacherRepository teacherRepo, CourseRepository courseRepo) {
+        this(teacherRepo, courseRepo, new DefaultTeacherFactory(), new DefaultCourseFactory());
+    }
+
+    public EducationService(
+            TeacherRepository teacherRepo,
+            CourseRepository courseRepo,
+            TeacherFactory teacherFactory,
+            CourseFactory courseFactory
+    ) {
         this.teacherRepo = teacherRepo;
         this.courseRepo = courseRepo;
+        this.teacherFactory = teacherFactory;
+        this.courseFactory = courseFactory;
     }
 
     public void addTeacher(String name, int age) {
-        String id = UUID.randomUUID().toString().substring(0, 4);
-        teacherRepo.save(Teacher.builder().id(id).name(name).age(age).build());
+        teacherRepo.save(teacherFactory.create(name, age));
     }
 
     public void addCourse(String title, int hours) {
-        String id = UUID.randomUUID().toString().substring(0, 4);
-        courseRepo.save(Course.builder().id(id).title(title).hours(hours).build());
+        courseRepo.save(courseFactory.create(title, hours));
     }
 
     public void assignCourseToTeacher(String teacherId, String courseId) {
