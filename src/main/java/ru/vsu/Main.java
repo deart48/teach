@@ -1,16 +1,9 @@
 package ru.vsu;
 
-import ru.vsu.repository.InMemoryCourseRepository;
-import ru.vsu.repository.InMemoryTeacherRepository;
-import ru.vsu.service.EducationService;
-import ru.vsu.ui.ConsoleUI;
+import ru.vsu.factory.EducationApplicationFactory;
 
 public class Main {
     public static void main(String[] args) {
-        var teacherRepo = new InMemoryTeacherRepository();
-        var courseRepo = new InMemoryCourseRepository();
-        var service = new EducationService(teacherRepo, courseRepo);
-        
-        new ConsoleUI(service).start();
+        new EducationApplicationFactory().createConsoleUi().start();
     }
 }
