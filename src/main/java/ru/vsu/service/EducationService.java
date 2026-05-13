@@ -1,0 +1,71 @@
+package ru.vsu.service;
+
+import ru.vsu.model.Course;
+import ru.vsu.model.Teacher;
+import ru.vsu.repository.CourseRepository;
+import ru.vsu.repository.TeacherRepository;
+
+import java.util.List;
+import java.util.UUID;
+
+public class EducationService {
+    private final TeacherRepository teacherRepo;
+    private final CourseRepository courseRepo;
+
+    public EducationService(TeacherRepository teacherRepo, CourseRepository courseRepo) {
+        this.teacherRepo = teacherRepo;
+        this.courseRepo = courseRepo;
+    }
+
+    public void addTeacher(String name, int age) {
+        String id = UUID.randomUUID().toString().substring(0, 4);
+        teacherRepo.save(Teacher.builder().id(id).name(name).age(age).build());
+    }
+
+    public void addCourse(String title, int hours) {
+        String id = UUID.randomUUID().toString().substring(0, 4);
+        courseRepo.save(Course.builder().id(id).title(title).hours(hours).build());
+    }
+
+    public void assignCourseToTeacher(String teacherId, String courseId) {
+        Teacher teacher = teacherRepo.findById(teacherId).orElseThrow(() -> new RuntimeException("Преподаватель не найден"));
+        Course course = courseRepo.findById(courseId).orElseThrow(() -> new RuntimeException("Курс не найден"));
+        if (!teacher.getCourses().contains(course)) {
+            teacher.getCourses().add(course);
+        }
+    }
+
+    public void removeCourseFromTeacher(String teacherId, String courseId) {
+        Teacher teacher = teacherRepo.findById(teacherId).orElseThrow(() -> new RuntimeException("Преподаватель не найден"));
+        teacher.getCourses().removeIf(c -> c.getId().equals(courseId));
+    }
+
+    public void updateTeacher(String id, String newName, Integer newAge) {
+        Teacher teacher = teacherRepo.findById(id).orElseThrow(() -> new RuntimeException("Преподаватель не найден"));
+        if (newName != null && !newName.isBlank()) teacher.setName(newName);
+        if (newAge != null) teacher.setAge(newAge);
+    }
+
+    public void updateCourse(String id, String newTitle, Integer newHours) {
+        Course course = courseRepo.findById(id).orElseThrow(() -> new RuntimeException("Курс не найден"));
+        if (newTitle != null && !newTitle.isBlank()) course.setTitle(newTitle);
+        if (newHours != null) course.setHours(newHours);
+    }
+
+    public void deleteTeacher(String id) {
+        teacherRepo.deleteById(id);
+    }
+
+    public void deleteCourse(String id) {
+        courseRepo.deleteById(id);
+        teacherRepo.findAll().forEach(t -> t.getCourses().removeIf(c -> c.getId().equals(id)));
+    }
+
+    public List<Teacher> getAllTeachers() {
+        return teacherRepo.findAll();
+    }
+
+    public List<Course> getAllCourses() {
+        return courseRepo.findAll();
+    }
+}
