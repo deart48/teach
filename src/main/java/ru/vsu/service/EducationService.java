@@ -44,26 +44,31 @@ public class EducationService {
     public void assignCourseToTeacher(String teacherId, String courseId) {
         Teacher teacher = teacherRepo.findById(teacherId).orElseThrow(() -> new RuntimeException("Преподаватель не найден"));
         Course course = courseRepo.findById(courseId).orElseThrow(() -> new RuntimeException("Курс не найден"));
-        if (!teacher.getCourses().contains(course)) {
+        if (teacher.getCourses().stream().noneMatch(c -> c.getId().equals(course.getId()))) {
             teacher.getCourses().add(course);
+            teacherRepo.save(teacher);
         }
     }
 
     public void removeCourseFromTeacher(String teacherId, String courseId) {
         Teacher teacher = teacherRepo.findById(teacherId).orElseThrow(() -> new RuntimeException("Преподаватель не найден"));
-        teacher.getCourses().removeIf(c -> c.getId().equals(courseId));
+        if (teacher.getCourses().removeIf(course -> course.getId().equals(courseId))) {
+            teacherRepo.save(teacher);
+        }
     }
 
     public void updateTeacher(String id, String newName, Integer newAge) {
         Teacher teacher = teacherRepo.findById(id).orElseThrow(() -> new RuntimeException("Преподаватель не найден"));
         if (newName != null && !newName.isBlank()) teacher.setName(newName);
         if (newAge != null) teacher.setAge(newAge);
+        teacherRepo.save(teacher);
     }
 
     public void updateCourse(String id, String newTitle, Integer newHours) {
         Course course = courseRepo.findById(id).orElseThrow(() -> new RuntimeException("Курс не найден"));
         if (newTitle != null && !newTitle.isBlank()) course.setTitle(newTitle);
         if (newHours != null) course.setHours(newHours);
+        courseRepo.save(course);
     }
 
     public void deleteTeacher(String id) {
@@ -72,7 +77,7 @@ public class EducationService {
 
     public void deleteCourse(String id) {
         courseRepo.deleteById(id);
-        teacherRepo.findAll().forEach(t -> t.getCourses().removeIf(c -> c.getId().equals(id)));
+        teacherRepo.findAll().forEach(t -> t.getCourses().removeIf(course -> course.getId().equals(id)));
     }
 
     public List<Teacher> getAllTeachers() {

@@ -10,12 +10,11 @@ import java.util.Scanner;
 public class ConsoleUI {
     private final EducationService service;
     private final Scanner scanner;
-    private final Map<String, Command> mainCommands;
-    private final Map<String, Command> teacherCommands;
-    private final Map<String, Command> courseCommands;
-    private final Map<String, Command> linkCommands;
-    private final Map<String, Command> reportCommands;
-    private boolean running;
+    private final Map<String, MainMenuCommand> mainCommands;
+    private final Map<String, SubMenuCommand> teacherCommands;
+    private final Map<String, SubMenuCommand> courseCommands;
+    private final Map<String, SubMenuCommand> linkCommands;
+    private final Map<String, SubMenuCommand> reportCommands;
 
     public ConsoleUI(EducationService service) {
         this.service = service;
@@ -28,8 +27,8 @@ public class ConsoleUI {
     }
 
     public void start() {
-        running = true;
-        while (running) {
+        boolean exit = false;
+        while (!exit) {
             System.out.println("\n--- Система управления образованием ---");
             System.out.println("1. Преподаватели (Добавить / Редактировать / Удалить / Список)");
             System.out.println("2. Курсы (Добавить / Редактировать / Удалить / Список)");
@@ -39,9 +38,7 @@ public class ConsoleUI {
             System.out.print("Выберите пункт: ");
 
             try {
-                if (!executeCommand(mainCommands, scanner.nextLine())) {
-                    System.out.println("Неверный выбор.");
-                }
+                exit = runMainMenuCommand(scanner.nextLine());
             } catch (Exception e) {
                 System.out.println("Ошибка: " + e.getMessage());
             }
@@ -50,58 +47,66 @@ public class ConsoleUI {
 
     private void manageTeachers() {
         System.out.println("\n1. Добавить 2. Редактировать 3. Удалить 4. Список");
-        if (!executeCommand(teacherCommands, scanner.nextLine())) {
-            System.out.println("Неверный выбор.");
-        }
+        runSubMenuCommand(teacherCommands, scanner.nextLine());
     }
 
     private void manageCourses() {
         System.out.println("\n1. Добавить 2. Редактировать 3. Удалить 4. Список");
-        if (!executeCommand(courseCommands, scanner.nextLine())) {
-            System.out.println("Неверный выбор.");
-        }
+        runSubMenuCommand(courseCommands, scanner.nextLine());
     }
 
     private void manageLinks() {
         System.out.println("\n1. Назначить курс преподавателю 2. Удалить курс у преподавателя");
-        if (!executeCommand(linkCommands, scanner.nextLine())) {
-            System.out.println("Неверный выбор.");
-        }
+        runSubMenuCommand(linkCommands, scanner.nextLine());
     }
 
     private void manageReports() {
         System.out.println("\n1. Список преподавателей 2. Список курсов 3. Полный отчет");
-        if (!executeCommand(reportCommands, scanner.nextLine())) {
-            System.out.println("Неверный выбор.");
-        }
+        runSubMenuCommand(reportCommands, scanner.nextLine());
     }
 
-    private boolean executeCommand(Map<String, Command> commands, String choice) {
-        Command command = commands.get(choice);
+    private boolean runMainMenuCommand(String choice) {
+        MainMenuCommand command = mainCommands.get(choice);
         if (command == null) {
+            System.out.println("Неверный выбор.");
             return false;
         }
-
-        command.execute();
-        return true;
+        return command.execute();
     }
 
-    private Map<String, Command> createMainCommands() {
-        Map<String, Command> commands = new LinkedHashMap<>();
-        commands.put("1", this::manageTeachers);
-        commands.put("2", this::manageCourses);
-        commands.put("3", this::manageLinks);
-        commands.put("4", this::manageReports);
-        commands.put("0", this::stop);
+    private void runSubMenuCommand(Map<String, SubMenuCommand> commands, String choice) {
+        SubMenuCommand command = commands.get(choice);
+        if (command == null) {
+            System.out.println("Неверный выбор.");
+            return;
+        }
+        command.execute();
+    }
+
+    private Map<String, MainMenuCommand> createMainCommands() {
+        Map<String, MainMenuCommand> commands = new LinkedHashMap<>();
+        commands.put("1", () -> {
+            manageTeachers();
+            return false;
+        });
+        commands.put("2", () -> {
+            manageCourses();
+            return false;
+        });
+        commands.put("3", () -> {
+            manageLinks();
+            return false;
+        });
+        commands.put("4", () -> {
+            manageReports();
+            return false;
+        });
+        commands.put("0", () -> true);
         return commands;
     }
 
-    private void stop() {
-        running = false;
-    }
-
-    private Map<String, Command> createTeacherCommands() {
-        Map<String, Command> commands = new LinkedHashMap<>();
+    private Map<String, SubMenuCommand> createTeacherCommands() {
+        Map<String, SubMenuCommand> commands = new LinkedHashMap<>();
         commands.put("1", this::addTeacher);
         commands.put("2", this::updateTeacher);
         commands.put("3", this::deleteTeacher);
@@ -109,8 +114,8 @@ public class ConsoleUI {
         return commands;
     }
 
-    private Map<String, Command> createCourseCommands() {
-        Map<String, Command> commands = new LinkedHashMap<>();
+    private Map<String, SubMenuCommand> createCourseCommands() {
+        Map<String, SubMenuCommand> commands = new LinkedHashMap<>();
         commands.put("1", this::addCourse);
         commands.put("2", this::updateCourse);
         commands.put("3", this::deleteCourse);
@@ -118,15 +123,15 @@ public class ConsoleUI {
         return commands;
     }
 
-    private Map<String, Command> createLinkCommands() {
-        Map<String, Command> commands = new LinkedHashMap<>();
+    private Map<String, SubMenuCommand> createLinkCommands() {
+        Map<String, SubMenuCommand> commands = new LinkedHashMap<>();
         commands.put("1", this::assignCourseToTeacher);
         commands.put("2", this::removeCourseFromTeacher);
         return commands;
     }
 
-    private Map<String, Command> createReportCommands() {
-        Map<String, Command> commands = new LinkedHashMap<>();
+    private Map<String, SubMenuCommand> createReportCommands() {
+        Map<String, SubMenuCommand> commands = new LinkedHashMap<>();
         commands.put("1", this::printTeachers);
         commands.put("2", this::printCourses);
         commands.put("3", this::printFullReport);
@@ -215,7 +220,12 @@ public class ConsoleUI {
     }
 
     @FunctionalInterface
-    private interface Command {
+    private interface MainMenuCommand {
+        boolean execute();
+    }
+
+    @FunctionalInterface
+    private interface SubMenuCommand {
         void execute();
     }
 }
