@@ -13,6 +13,10 @@ import java.sql.SQLException;
 public final class EducationApplicationFactory {
 
     public ConsoleUI createConsoleUi() {
+        return new ConsoleUI(createService());
+    }
+
+    public EducationService createService() {
         String jdbcUrl = System.getProperty("teach.jdbc.url", "jdbc:sqlite:teach.db");
         JdbcConnectionFactory connections = new JdbcConnectionFactory(jdbcUrl);
         initSchema(connections);
@@ -22,8 +26,7 @@ public final class EducationApplicationFactory {
         var teacherRepo = new JdbcTeacherRepository(connections);
         var teacherFactory = new DefaultTeacherFactory(idGenerator);
         var courseFactory = new DefaultCourseFactory(idGenerator);
-        var service = new EducationService(teacherRepo, courseRepo, teacherFactory, courseFactory);
-        return new ConsoleUI(service);
+        return new EducationService(teacherRepo, courseRepo, teacherFactory, courseFactory);
     }
 
     private static void initSchema(JdbcConnectionFactory connections) {
